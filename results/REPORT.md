@@ -77,3 +77,16 @@ Best grid config (`14e15edd8552`); matches within 365 days of the training cutof
 | 5.0 | 0.1933 | 0.2004 | 0.1782 | 0.2129 | 0.1817 |
 
 w=2.0 is best (mean RPS 0.1926). 
+
+## Milestone 3 note
+
+Tournament simulator delivered (`python -m src.simulate --refresh`, see
+results/forecast.md). Recency weighting w=2.0 adopted for the live model:
+validation showed it at-worst-neutral on historical folds (table above) and
+the user explicitly requested up-weighting the ongoing season.
+
+## Milestone 4: SKIPPED
+
+Squad market-value features (Kaggle davidcariboo/player-scores) were skipped:
+no Kaggle credentials on this machine (~/.kaggle/kaggle.json and
+KAGGLE_USERNAME/KAGGLE_KEY both absent).

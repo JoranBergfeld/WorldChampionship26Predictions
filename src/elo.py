@@ -56,6 +56,7 @@ class Elo:
         elo_home, elo_away (ratings *before* the match result is applied).
         """
         ratings: dict[str, float] = defaultdict(lambda: self.initial)
+        self.final_ratings_: dict[str, float] = ratings  # post-run snapshot
         out_home = np.empty(len(df))
         out_away = np.empty(len(df))
         current_year: int | None = None

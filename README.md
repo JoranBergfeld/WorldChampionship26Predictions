@@ -70,7 +70,25 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 .venv/bin/python -m pytest            # all tests incl. the leakage test
 .venv/bin/python -m src.evaluate      # fold metrics + gate -> results/milestone1.md
+.venv/bin/python -m src.experiments   # resumable grid -> results/grid.csv
+.venv/bin/python -m src.experiments --report   # -> results/REPORT.md
 ```
+
+## Matchday refresh (run after every matchday)
+
+```bash
+.venv/bin/python -m src.simulate --refresh
+```
+
+This re-downloads the dataset (played World Cup matches gain scores),
+retrains the best grid config on everything through yesterday (matches
+from the last 365 days weighted x2 — see the REPORT.md addendum),
+re-predicts only the still-unplayed fixtures, re-runs 10,000 Monte Carlo
+tournaments (played matches enter as fixed results), and regenerates
+`results/forecast.md`. Idempotent: a fixed seed and full-file rewrite
+mean re-running without new data reproduces the same forecast.
+Modeling approximations are documented in the `src/simulate.py`
+docstring.
 
 ## Evaluation
 
