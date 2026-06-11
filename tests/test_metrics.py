@@ -43,9 +43,9 @@ def test_outcome_index():
 def test_scoreline_log_likelihood_and_clipping():
     grid = np.full((1, 11, 11), 0.0)
     grid[0, 2, 1] = 0.25
-    grid[0, 10, 10] = 0.1
+    grid[0, 10, 9] = 0.1
     assert scoreline_log_likelihood(grid, [2], [1]) == pytest.approx(np.log(0.25))
-    # 12-9 is clipped to the 10,10 cell
+    # goals clip per axis: 12-9 lands on the (10, 9) cell
     assert scoreline_log_likelihood(grid, [12], [9]) == pytest.approx(np.log(0.1))
 
 
