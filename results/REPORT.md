@@ -63,3 +63,17 @@ Confederation features improved inter-confederation RPS (Δ -0.00918 on average 
 Train < 2022, test = all competitive matches 2022+ (n=3295):
 - RPS = **0.1710** (gate: <= 0.1776) -> PASS
 - draw rate: predicted 0.210 vs actual 0.221
+
+## Addendum: recency weighting (ongoing season up-weighted)
+
+Best grid config (`14e15edd8552`); matches within 365 days of the training cutoff get sample weight x w.
+
+| w | mean RPS | wc2018 | euro/copa21 | wc2022 | euro/copa24 |
+|---|---|---|---|---|---|
+| 1.0 | 0.1926 | 0.1966 | 0.1766 | 0.2161 | 0.1813 |
+| 1.5 | 0.1926 | 0.1967 | 0.1768 | 0.2157 | 0.1811 |
+| 2.0 | 0.1926 | 0.1965 | 0.1776 | 0.2161 | 0.1802 |
+| 3.0 | 0.1938 | 0.2019 | 0.1778 | 0.2148 | 0.1805 |
+| 5.0 | 0.1933 | 0.2004 | 0.1782 | 0.2129 | 0.1817 |
+
+w=2.0 is best (mean RPS 0.1926). 

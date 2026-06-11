@@ -47,10 +47,15 @@ class GoalsModel:
         self.booster: lgb.Booster | None = None
 
     def fit(self, long_df: pd.DataFrame, valid_df: pd.DataFrame | None = None,
-            early_stopping_rounds: int | None = None) -> "GoalsModel":
+            early_stopping_rounds: int | None = None,
+            weight_mult: np.ndarray | None = None) -> "GoalsModel":
+        """weight_mult: optional per-row multiplier on top of the friendly
+        down-weighting (used for recency weighting)."""
         x = long_df[self.features].astype(float)
         y = long_df["goals"].to_numpy()
         w = np.where(long_df["is_friendly"].to_numpy() == 1, self.friendly_weight, 1.0)
+        if weight_mult is not None:
+            w = w * np.asarray(weight_mult, dtype=float)
         train_set = lgb.Dataset(
             x, label=y, weight=w, feature_name=self.features,
             categorical_feature=self.categorical_features or "auto",
