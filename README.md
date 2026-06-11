@@ -90,6 +90,74 @@ mean re-running without new data reproduces the same forecast.
 Modeling approximations are documented in the `src/simulate.py`
 docstring.
 
+## Forecast insights (opening day, 2026-06-11)
+
+Snapshot generated before the first match; regenerated views live in
+`results/forecast.md` after every `--refresh`. 10,000 Monte Carlo runs,
+best grid config `14e15edd8552`, ongoing season weighted x2.
+
+### Champion probabilities (top 10)
+
+| # | team | champion | reaches final |
+|---|---|---|---|
+| 1 | Argentina | **18.3%** | 28.0% |
+| 2 | Spain | **15.7%** | 24.9% |
+| 3 | France | **10.6%** | 19.1% |
+| 4 | Brazil | **9.1%** | 16.9% |
+| 5 | England | **6.6%** | 12.4% |
+| 6 | Portugal | **6.5%** | 12.7% |
+| 7 | Colombia | **4.5%** | 9.7% |
+| 8 | Netherlands | **4.2%** | 9.1% |
+| 9 | Germany | **3.7%** | 8.4% |
+| 10 | Ecuador | **3.3%** | 7.8% |
+
+Most likely final: Argentina vs Spain (6.1%), then Argentina-France
+(3.6%) and Brazil-Spain (2.5%).
+
+### Match insights
+
+- The model makes the **USA an underdog in two of three home group
+  games** (Paraguay 42-30, Turkey 53-23) while backing the other hosts:
+  Mexico win Group A in 76% of runs, Canada open at 62% vs Bosnia.
+- Biggest favourites: Argentina 94% (vs Jordan), Germany 94% (vs
+  Curaçao), Spain 92% (vs Saudi Arabia), Belgium 87% (vs New Zealand).
+- True coin flips: South Korea-Czech Republic, Ecuador-Germany,
+  Egypt-Iran, Cape Verde-Saudi Arabia, Algeria-Austria,
+  Colombia-Portugal.
+- The confederation matchup features (the Milestone 2 winner) visibly
+  reprice cross-confederation games: South Korea's +102 Elo edge over
+  the Czechs becomes a 36/28/36 coin flip; CAF sides get systematic
+  credit raw Elo denies them (Brazil only 54% vs Morocco).
+- Mexico's host paradox: highest group-win rate in the field (76%) but
+  only 23% to reach the quarters — home advantage ends where the
+  knockout bracket begins.
+
+Per-fixture predictions (most likely score + W/D/L for all 72 group
+games, by matchday): `results/forecast.md`.
+
+### Derived golden boot (top 6) — read the caveats
+
+The model is team-level; this is expected team tournament goals x the
+player's share of his national team's goals since June 2024
+(`python -m src.scorers`). No squad/injury/role awareness.
+
+| # | player | team | expected goals |
+|---|---|---|---|
+| 1 | Enner Valencia | Ecuador | 4.1 |
+| 2 | Lautaro Martínez | Argentina | 3.7 |
+| 3 | Harry Kane | England | 3.3 |
+| 4 | Cristiano Ronaldo | Portugal | 3.0 |
+| 5 | César Montes | Mexico | 2.8 |
+| 6 | Raúl Jiménez | Mexico | 2.8 |
+
+Caveats: the Mexico entries are small-sample artifacts (3 goals each in
+a 10-goal team window — Montes is a centre-back); Valencia's #1 rests on
+Ecuador being this model's quiet favourite plus a 46% historical share
+at age 36. The robust names (big share x big team volume) are Lautaro,
+Kane, Ronaldo, Mbappé (2.5), Oyarzabal (2.4). Haaland caps at 2.3
+because Norway exits in the group 60%+ of the time. Real squad data
+(skipped Milestone 4) would fix the artifacts.
+
 ## Evaluation
 
 Rolling-origin by tournament; competitive matches only in test sets. RPS
