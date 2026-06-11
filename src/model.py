@@ -34,8 +34,10 @@ DEFAULT_FRIENDLY_WEIGHT = 0.5
 class GoalsModel:
     def __init__(self, lgb_params: dict | None = None, num_rounds: int = DEFAULT_NUM_ROUNDS,
                  friendly_weight: float = DEFAULT_FRIENDLY_WEIGHT,
-                 features: list[str] | None = None):
+                 features: list[str] | None = None,
+                 categorical_features: list[str] | None = None):
         self.features = list(features or FEATURE_COLUMNS)
+        self.categorical_features = [f for f in (categorical_features or []) if f in self.features]
         self.params = {**DEFAULT_PARAMS, **(lgb_params or {})}
         self.params["monotone_constraints"] = [
             _MONOTONE.get(f, 0) for f in self.features
@@ -49,7 +51,10 @@ class GoalsModel:
         x = long_df[self.features].astype(float)
         y = long_df["goals"].to_numpy()
         w = np.where(long_df["is_friendly"].to_numpy() == 1, self.friendly_weight, 1.0)
-        train_set = lgb.Dataset(x, label=y, weight=w, feature_name=self.features)
+        train_set = lgb.Dataset(
+            x, label=y, weight=w, feature_name=self.features,
+            categorical_feature=self.categorical_features or "auto",
+        )
         kwargs: dict = {}
         if valid_df is not None and early_stopping_rounds:
             vx = valid_df[self.features].astype(float)
