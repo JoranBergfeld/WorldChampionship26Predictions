@@ -70,6 +70,65 @@ def confed_calibration(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def gate_check(best: pd.Series) -> dict:
+    """Re-run the regression gate (train < 2022, all competitive 2022+) with a grid config."""
+    from src.confederations import add_confederation_features
+    from src.data import load_results
+    from src.dixon_coles import fit_rho, hda_probs, score_grids
+    from src.experiments import (
+        _CONFED_FEATS,
+        FEATURE_SETS,
+        RHO_WINDOW,
+        cached_elo_ratings,
+    )
+    from src.features import build_features
+    from src.metrics import outcome_index, rps
+    from src.model import GoalsModel
+
+    results = load_results()
+    elo_cfg = {
+        "k_base": float(best["k_base"]),
+        "regress_per_year": float(best["regress_per_year"]),
+        "margin_mult": bool(best["margin_mult"]),
+    }
+    feats = add_confederation_features(
+        build_features(results, elo_ratings=cached_elo_ratings(results, elo_cfg))
+    )
+    window = f"{int(best['window'])}-01-01"
+    features = FEATURE_SETS[best["feature_set"]]
+    train = feats[(feats["date"] >= window) & (feats["date"] < "2022-01-01")]
+    model = GoalsModel(
+        lgb_params={
+            "num_leaves": int(best["num_leaves"]),
+            "learning_rate": float(best["learning_rate"]),
+            "min_child_samples": int(best["min_child_samples"]),
+        },
+        friendly_weight=float(best["friendly_weight"]),
+        features=features,
+        categorical_features=[f for f in _CONFED_FEATS if f in features],
+    ).fit(train)
+
+    train_m = results[(results["date"] >= window) & (results["date"] < "2022-01-01")]
+    test_m = results[(results["date"] >= "2022-01-01") & (~results["is_friendly"])]
+    comp_recent = train_m[~train_m["is_friendly"]].tail(RHO_WINDOW)
+    lam_rho = model.predict_match_lambdas(
+        feats[feats["match_id"].isin(comp_recent["match_id"])]
+    ).merge(comp_recent[["match_id", "home_score", "away_score"]], on="match_id")
+    rho = fit_rho(lam_rho["lam_home"], lam_rho["lam_away"],
+                  lam_rho["home_score"], lam_rho["away_score"])
+    lam = model.predict_match_lambdas(feats[feats["match_id"].isin(test_m["match_id"])]).merge(
+        test_m[["match_id", "home_score", "away_score"]], on="match_id"
+    )
+    probs = hda_probs(score_grids(lam["lam_home"], lam["lam_away"], rho))
+    out = outcome_index(lam["home_score"].to_numpy(), lam["away_score"].to_numpy())
+    return {
+        "rps": rps(probs, out),
+        "n": len(out),
+        "draw_pred": float(probs[:, 1].mean()),
+        "draw_actual": float((out == 1).mean()),
+    }
+
+
 def write_report(grid_csv=GRID_CSV, report_md=REPORT_MD) -> None:
     df = pd.read_csv(grid_csv)
     df = df.drop_duplicates(subset="config_id", keep="last")
@@ -152,6 +211,17 @@ def write_report(grid_csv=GRID_CSV, report_md=REPORT_MD) -> None:
         "",
         f"Confederation features {fixed} inter-confederation RPS "
         f"(Δ {rps_gain:+.5f} on average across matched configs).",
+        "",
+    ]
+
+    gate = gate_check(best)
+    lines += [
+        "## Regression gate re-check (best config)",
+        "",
+        f"Train < 2022, test = all competitive matches 2022+ (n={gate['n']}):",
+        f"- RPS = **{_fmt(gate['rps'])}** (gate: <= 0.1776) -> "
+        f"{'PASS' if gate['rps'] <= 0.1776 else 'FAIL'}",
+        f"- draw rate: predicted {_fmt(gate['draw_pred'], 3)} vs actual {_fmt(gate['draw_actual'], 3)}",
         "",
     ]
     REPORT_MD.parent.mkdir(exist_ok=True)
